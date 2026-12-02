@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DETRIX</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body{font-family:'Roboto',sans-serif;background:#000;overflow:hidden;height:100vh}
+#game-frame{width:100vw;height:100vh;border:none;position:fixed;top:0;left:0;z-index:1;display:none}
+
+/* Màn hình nhập key */
+#key-gate{position:fixed;inset:0;z-index:20000000;background:radial-gradient(circle at top,#1e293b,#05070d 75%);display:flex;align-items:center;justify-content:center;padding:18px}
+.key-card{width:min(94vw,390px);background:rgba(20,25,40,.92);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:24px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.75);display:flex;flex-direction:column;gap:14px}
+.key-title{font-size:20px;font-weight:700;letter-spacing:.6px;color:#38bdf8;text-align:center}
+.key-sub{font-size:13px;color:#cbd5e1;text-align:center;line-height:1.45}
+.key-input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);color:#fff;font-size:15px;font-weight:600;text-align:center;letter-spacing:1px;outline:none}
+.key-input:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.22)}
+.key-btn{width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}
+.key-btn:hover{filter:brightness(1.08)}
+.key-msg{font-size:13px;min-height:18px;text-align:center;color:#f87171;font-weight:500}
+.dev-info{font-size:11px;color:#64748b;text-align:center;word-break:break-all}
+
+#zukan-root{position:fixed;top:100px;left:20px;z-index:9999999;display:none;align-items:center;touch-action:none;cursor:move}
+.robot-icon{width:105px;height:auto;margin-right:-15px;z-index:10;border-radius:50%;filter:drop-shadow(0 0 8px rgba(0,242,255,.45));transition:filter .3s,box-shadow .3s}
+.frosted-panel{background:rgba(255,255,255,.15);backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:12px 25px 12px 30px;box-shadow:0 8px 32px rgba(0,0,0,.3);min-width:215px;transition:background .3s,border-color .3s,box-shadow .3s}
+.text-row{color:#fff;font-size:17px;line-height:1.5;font-weight:500;text-shadow:1px 1px 2px rgba(0,0,0,.3)}
+.label{opacity:.9}
+.val{font-weight:700}
+.mode-tag{font-size:12px;letter-spacing:.6px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.28);color:#fff;display:inline-block;margin-bottom:4px;font-weight:700}
+.pred-tai{color:#fff!important}
+.pred-xiu{color:#fff!important}
+.reveal-anim{animation:revealPop .45s cubic-bezier(.175,.885,.32,1.275) both}
+@keyframes revealPop{0%{opacity:0;transform:scale(.7)}100%{opacity:1;transform:scale(1)}}
+
+@keyframes rainbowShift{
+  0%{filter:hue-rotate(0deg) drop-shadow(0 0 10px rgba(255,255,255,.75))}
+  100%{filter:hue-rotate(360deg) drop-shadow(0 0 10px rgba(255,255,255,.75))}
+}
+.theme-rainbow .robot-icon{border:2px solid #fff;box-shadow:0 0 14px rgba(255,0,200,.65);animation:rainbowShift 4s linear infinite}
+.theme-rainbow .frosted-panel{background:linear-gradient(135deg,rgba(255,0,128,.45),rgba(255,154,0,.45),rgba(0,229,255,.45),rgba(138,43,226,.45));border:1.5px solid rgba(255,255,255,.75);box-shadow:0 8px 32px rgba(255,0,170,.35)}
+
+.theme-yellow .robot-icon{border:2px solid #facc15;box-shadow:0 0 14px rgba(250,204,21,.8);filter:drop-shadow(0 0 8px rgba(250,204,21,.75))}
+.theme-yellow .frosted-panel{background:rgba(234,179,8,.55);border:1.5px solid #fde047;box-shadow:0 8px 30px rgba(250,204,21,.35)}
+
+.theme-blue .robot-icon{border:2px solid #38bdf8;box-shadow:0 0 14px rgba(56,189,248,.8);filter:drop-shadow(0 0 8px rgba(56,189,248,.75))}
+.theme-blue .frosted-panel{background:rgba(2,132,199,.58);border:1.5px solid #7dd3fc;box-shadow:0 8px 30px rgba(56,189,248,.35)}
+
+.theme-red .robot-icon{border:2px solid #f87171;box-shadow:0 0 14px rgba(248,113,113,.8);filter:drop-shadow(0 0 8px rgba(248,113,113,.75))}
+.theme-red .frosted-panel{background:rgba(220,38,38,.58);border:1.5px solid #fca5a5;box-shadow:0 8px 30px rgba(239,68,68,.35)}
+
+.theme-purple .robot-icon{border:2px solid #c084fc;box-shadow:0 0 14px rgba(192,132,252,.8);filter:drop-shadow(0 0 8px rgba(192,132,252,.75))}
+.theme-purple .frosted-panel{background:rgba(147,51,234,.58);border:1.5px solid #d8b4fe;box-shadow:0 8px 30px rgba(168,85,247,.35)}
+
+#menu-toggle-btn{position:fixed;top:16px;left:16px;z-index:10000001;width:42px;height:42px;border-radius:10px;background:transparent;border:1.5px solid rgba(0,0,0,.45);display:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;padding:0;transition:transform .2s,background .2s}
+#menu-toggle-btn:hover{background:rgba(255,255,255,.18);transform:scale(1.04)}
+#menu-toggle-btn .bar{width:20px;height:2.5px;background:#000;border-radius:2px;display:block}
+
+#zukan-menu{position:fixed;top:66px;left:16px;z-index:10000002;width:255px;background:rgba(20,22,35,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:8px;display:none;flex-direction:column;gap:4px;box-shadow:0 14px 36px rgba(0,0,0,.55)}
+#zukan-menu.open{display:flex}
+.menu-item{padding:10px 12px;border-radius:10px;color:#fff;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:background .2s}
+.menu-item:hover{background:rgba(255,255,255,.12)}
+.menu-item.active{background:rgba(0,242,255,.2);color:#38bdf8;font-weight:700}
+
+.color-picker-row{display:none;flex-wrap:wrap;gap:10px;padding:8px 12px 10px;align-items:center;justify-content:space-between;background:rgba(255,255,255,.05);border-radius:10px;margin:2px 0}
+.color-picker-row.open{display:flex}
+.color-dot{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.75);transition:transform .2s,box-shadow .2s}
+.color-dot:hover{transform:scale(1.15)}
+.color-dot.selected{transform:scale(1.18);box-shadow:0 0 0 2px #fff}
+.dot-rainbow{background:conic-gradient(#ff004c,#ff9900,#ffee00,#00e676,#00b0ff,#a855f7,#ff004c)}
+.dot-yellow{background:#facc15}
+.dot-blue{background:#38bdf8}
+.dot-red{background:#ef4444}
+.dot-purple{background:#a855f7}
+
+.history-sub-row{display:none;gap:8px;padding:6px 12px 8px}
+.history-sub-row.open{display:flex}
+.history-choice-btn{flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+.history-choice-btn:hover{background:rgba(0,242,255,.22);border-color:#38bdf8}
+
+#history-modal{position:fixed;inset:0;z-index:10000005;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
+#history-modal.open{display:flex}
+.history-box{width:min(94vw,440px);max-height:78vh;background:#141726;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:18px;color:#fff;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.65)}
+.history-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:10px}
+.history-title{font-size:16px;font-weight:700;color:#38bdf8}
+#close-history-btn{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.5);border-radius:8px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer}
+#close-history-btn:hover{background:rgba(239,68,68,.35)}
+.history-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.history-entry{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.badge-dung{background:rgba(74,222,128,.2);color:#4ade80;border:1px solid rgba(74,222,128,.45);padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px}
+.badge-sai{background:rgba(248,113,113,.2);color:#f87171;border:1px solid rgba(248,113,113,.45);padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px}
+.badge-cho{background:rgba(250,204,21,.18);color:#fde047;border:1px solid rgba(250,204,21,.4);padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px}
+</style>
+</head>
+<body>
+
+<div id="key-gate">
+  <div class="key-card">
+    <div class="key-title">DETRIX ACCESS KEY</div>
+    <div class="key-sub">Nhập mã key dạng <b>Detrix-XXX-XXX-XXX</b> để mở hệ thống dự đoán (khoá 1 thiết bị).</div>
+    <input id="key-input" class="key-input" type="text" placeholder="Detrix-XXX-XXX-XXX" autocomplete="off">
+    <button id="key-submit-btn" class="key-btn" type="button">KÍCH HOẠT & VÀO TOOL</button>
+    <div id="key-msg" class="key-msg"></div>
+    <div id="dev-info" class="dev-info"></div>
+  </div>
+</div>
+
+<iframe id="game-frame" src="https://play.lc79v.vin/"></iframe>
+
+<button id="menu-toggle-btn" type="button" title="Menu">
+<span class="bar"></span>
+<span class="bar"></span>
+<span class="bar"></span>
+</button>
+
+<div id="zukan-menu">
+<div class="menu-item active" id="opt-tool-md5">bật tool md5</div>
+<div class="menu-item" id="opt-tool-hu">bật tool hũ</div>
+<div class="menu-item" id="opt-color">đổi màu <span>▾</span></div>
+<div class="color-picker-row" id="color-picker-row">
+<span class="color-dot dot-rainbow selected" data-theme="theme-rainbow" title="Cầu vồng"></span>
+<span class="color-dot dot-yellow" data-theme="theme-yellow" title="Vàng"></span>
+<span class="color-dot dot-blue" data-theme="theme-blue" title="Xanh"></span>
+<span class="color-dot dot-red" data-theme="theme-red" title="Đỏ"></span>
+<span class="color-dot dot-purple" data-theme="theme-purple" title="Tím"></span>
+</div>
+<div class="menu-item" id="opt-history">lịch sử dự đoán <span>▾</span></div>
+<div class="history-sub-row" id="history-sub-row">
+<button type="button" class="history-choice-btn" id="btn-hist-md5">md5</button>
+<button type="button" class="history-choice-btn" id="btn-hist-hu">hũ</button>
+</div>
+</div>
+
+<div id="history-modal">
+<div class="history-box">
+<div class="history-header">
+<div class="history-title" id="history-modal-title">Lịch sử dự đoán</div>
+<button type="button" id="close-history-btn">Tắt</button>
+</div>
+<div class="history-list" id="history-list"></div>
+</div>
+</div>
+
+<div id="zukan-root" class="theme-rainbow">
+<img src="https://files.catbox.moe/u9pf9n.gif" class="robot-icon" alt="Bot">
+<div class="frosted-panel">
+<span class="mode-tag" id="active-mode-tag">TOOL MD5</span>
+<div id="info-rows">
+<div class="text-row"><span class="label">#phiên : </span><span id="session-id" class="val">-------</span></div>
+<div class="text-row"><span class="label">Dự Đoán : </span><span id="prediction-text" class="val">Đang quét...</span></div>
+</div>
+<div id="waiting-row" class="text-row" style="display:none"><span id="waiting-text" class="val">Đang phân tích</span></div>
+</div>
+</div>
+<script>
+// ==================== ĐỊNH DANH 1 THIẾT BỊ ====================
+function getDeviceId() {
+  let id = localStorage.getItem("detrix_device_id");
+  if (!id) {
+    const raw = [
+      navigator.userAgent || "",
+      screen.width || "",
+      screen.height || "",
+      Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+      Math.random().toString(36).slice(2, 12),
+      Date.now().toString(36)
+    ].join("|");
+    let hash = 0;
+    for (let i = 0; i < raw.length; i++) {
+      hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+      hash |= 0;
+    }
+    id = "DEV-" + Math.abs(hash).toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+    localStorage.setItem("detrix_device_id", id);
+  }
+  return id;
+}
+
+const DEVICE_ID = getDeviceId();
+const STORAGE_KEY_NAME = "detrix_active_key";
+
+const keyGate = document.getElementById("key-gate");
+const keyInput = document.getElementById("key-input");
+const keySubmitBtn = document.getElementById("key-submit-btn");
+const keyMsg = document.getElementById("key-msg");
+const devInfo = document.getElementById("dev-info");
+devInfo.textContent = "Thiết bị: " + DEVICE_ID;
+
+const dragRoot = document.getElementById('zukan-root');
+const menuBtn = document.getElementById('menu-toggle-btn');
+const zukanMenu = document.getElementById('zukan-menu');
+const gameFrame = document.getElementById('game-frame');
+
+let isAuthorized = false;
+let pollTimer = null;
+
+function lockBackToKeyGate(reasonText) {
+  isAuthorized = false;
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+  localStorage.removeItem(STORAGE_KEY_NAME);
+  gameFrame.style.display = "none";
+  menuBtn.style.display = "none";
+  dragRoot.style.display = "none";
+  keyGate.style.display = "flex";
+  if (reasonText) keyMsg.textContent = reasonText;
+}
+
+function showGame() {
+  isAuthorized = true;
+  keyGate.style.display = "none";
+  gameFrame.style.display = 'block';
+  menuBtn.style.display = 'flex';
+  dragRoot.style.display = 'flex';
+  if (!pollTimer) {
+    pollTimer = setInterval(updateRobot, 3000);
+  }
+  updateRobot();
+}
+
+async function verifyKeyWithServer(keyStr) {
+  const clean = String(keyStr || "").trim();
+  if (!/^Detrix-[A-Za-z0-9]{3}-[A-Za-z0-9]{3}-[A-Za-z0-9]{3}$/.test(clean)) {
+    keyMsg.textContent = "Sai định dạng! Key phải có dạng Detrix-XXX-XXX-XXX";
+    return false;
+  }
+
+  try {
+    const res = await fetch("/api/key/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: clean, deviceId: DEVICE_ID })
+    });
+    const data = await res.json();
+    if (!data.valid) {
+      keyMsg.textContent = data.reason || "Key không hợp lệ.";
+      return false;
+    }
+    localStorage.setItem(STORAGE_KEY_NAME, clean);
+    keyMsg.textContent = "";
+    return true;
+  } catch (e) {
+    keyMsg.textContent = "Không thể kết nối máy chủ kiểm tra key.";
+    return false;
+  }
+}
+
+keySubmitBtn.addEventListener("click", async () => {
+  keySubmitBtn.disabled = true;
+  keyMsg.textContent = "Đang xác thực key...";
+  const ok = await verifyKeyWithServer(keyInput.value);
+  keySubmitBtn.disabled = false;
+  if (ok) showGame();
+});
+
+keyInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") keySubmitBtn.click();
+});
+
+// ==================== KÉO THẢ ROBOT ====================
+let isDragging = false, startX, startY, iX, iY;
+dragRoot.onmousedown = dragRoot.ontouchstart = function(e) {
+  if (e.target.closest('#zukan-menu') || e.target.closest('#menu-toggle-btn')) return;
+  isDragging = true;
+  const cx = e.touches ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  startX = cx; startY = cy;
+  iX = dragRoot.offsetLeft; iY = dragRoot.offsetTop;
+};
+document.onmousemove = document.ontouchmove = function(e) {
+  if (!isDragging) return;
+  const cx = e.touches ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  dragRoot.style.left = (iX + (cx - startX)) + 'px';
+  dragRoot.style.top = (iY + (cy - startY)) + 'px';
+};
+document.onmouseup = document.ontouchend = () => { isDragging = false; };
+
+// ==================== ĐỌC DỮ LIỆU TỪ SERVER.JS ====================
+const API_ENDPOINTS = {
+  md5: '/api/md5/lc79',
+  hu: '/api/taixiu/lc79'
+};
+
+let currentMode = 'md5';
+const sessionEl = document.getElementById('session-id');
+const predictEl = document.getElementById('prediction-text');
+const infoRows = document.getElementById('info-rows');
+const waitingRow = document.getElementById('waiting-row');
+const waitingTxt = document.getElementById('waiting-text');
+const modeTag = document.getElementById('active-mode-tag');
+
+let lastSessionId = null, pendingPred = null, pendingRate = '', revealTimer = null, dotTimer = null, isWaiting = false;
+
+function loadHistory(mode) {
+  try { return JSON.parse(localStorage.getItem('zukan_hist_' + mode) || '[]'); } catch (e) { return []; }
+}
+function saveHistory(mode, list) {
+  try { localStorage.setItem('zukan_hist_' + mode, JSON.stringify(list.slice(0, 100))); } catch (e) {}
+}
+
+function normalizeTX(rawVal) {
+  if (!rawVal) return null;
+  const s = String(rawVal).trim().toUpperCase();
+  if (s === 'T' || s === 'TAI' || s === 'TÀI' || s === 'BIG') return 'T';
+  if (s === 'X' || s === 'XIU' || s === 'XỈU' || s === 'SMALL') return 'X';
+  return null;
+}
+
+function parseApiPayload(data) {
+  const obj = (Array.isArray(data) ? data[0] : (data?.data && !Array.isArray(data.data) ? data.data : data)) || {};
+
+  const prevSessionRaw = obj['Phien Truoc'] ?? null;
+  const prevSession = prevSessionRaw !== null ? Number(String(prevSessionRaw).replace(/\D/g, '')) : null;
+  const prevResult = normalizeTX(obj['Ket Qua']);
+
+  const currSessionRaw = obj['Phien Hien Tai'] ?? null;
+  const currSession = currSessionRaw !== null ? Number(String(currSessionRaw).replace(/\D/g, '')) : null;
+
+  const apiPred = normalizeTX(obj['Du Doan']);
+  const rate = obj['Ti Le'] ? String(obj['Ti Le']).trim() : '';
+
+  return { prevSession, prevResult, currSession, apiPred, rate };
+}
+
+function reconcileHistory(mode, prevSession, prevResult) {
+  if (!prevSession || !prevResult) return;
+  const hist = loadHistory(mode);
+  let changed = false;
+  for (const entry of hist) {
+    if (String(entry.session) === String(prevSession) && entry.status === 'CHO') {
+      entry.actual = prevResult;
+      entry.status = (entry.pred === prevResult) ? 'DUNG' : 'SAI';
+      changed = true;
+    }
+  }
+  if (changed) saveHistory(mode, hist);
+}
+
+function recordPrediction(mode, sessId, pred, rate) {
+  if (!sessId || !pred) return;
+  const hist = loadHistory(mode);
+  const exists = hist.some(h => String(h.session) === String(sessId));
+  if (!exists) {
+    hist.unshift({
+      session: sessId,
+      pred: pred,
+      rate: rate || '',
+      actual: null,
+      status: 'CHO',
+      time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    });
+    saveHistory(mode, hist);
+  }
+}
+
+function showWaiting() {
+  isWaiting = true;
+  infoRows.style.display = 'none';
+  waitingRow.style.display = 'block';
+  if (dotTimer) clearInterval(dotTimer);
+  let d = 0;
+  waitingTxt.textContent = 'Đang phân tích';
+  dotTimer = setInterval(() => {
+    d = (d + 1) % 4;
+    waitingTxt.textContent = 'Đang phân tích' + '.'.repeat(d);
+  }, 420);
+}
+
+function revealPrediction(pred, rate, sessId, mode) {
+  isWaiting = false;
+  if (dotTimer) { clearInterval(dotTimer); dotTimer = null; }
+  waitingRow.style.display = 'none';
+  infoRows.style.display = 'block';
+  sessionEl.textContent = sessId;
+  predictEl.className = 'val ' + (pred === 'T' ? 'pred-tai' : 'pred-xiu');
+  void predictEl.offsetWidth;
+  predictEl.classList.add('reveal-anim');
+  const label = pred === 'T' ? 'TÀI' : 'XỈU';
+  predictEl.textContent = rate ? `${label} (${rate})` : label;
+  recordPrediction(mode, sessId, pred, rate);
+}
+
+async function updateRobot() {
+  if (!isAuthorized) return;
+  const activeKey = localStorage.getItem(STORAGE_KEY_NAME);
+  if (!activeKey) {
+    lockBackToKeyGate("Phiên key đã kết thúc.");
+    return;
+  }
+
+  const modeAtStart = currentMode;
+  const url = API_ENDPOINTS[modeAtStart];
+
+  try {
+    const res = await fetch(`${url}?_=${Date.now()}`, {
+      cache: 'no-store',
+      headers: {
+        "x-detrix-key": activeKey,
+        "x-device-id": DEVICE_ID
+      }
+    });
+
+    if (res.status === 401) {
+      const errJson = await res.json().catch(() => ({}));
+      lockBackToKeyGate(errJson.error || "Key đã hết hạn hoặc bị vô hiệu hoá.");
+      return;
+    }
+
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (modeAtStart !== currentMode) return;
+
+    const { prevSession, prevResult, currSession, apiPred, rate } = parseApiPayload(data);
+    reconcileHistory(modeAtStart, prevSession, prevResult);
+
+    if (!currSession || !apiPred) return;
+    const keySess = `${modeAtStart}:${currSession}`;
+    if (keySess !== lastSessionId) {
+      lastSessionId = keySess;
+      pendingPred = apiPred;
+      pendingRate = rate;
+      if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+      showWaiting();
+      const delay = 2500 + Math.random() * 1000;
+      revealTimer = setTimeout(() => {
+        if (modeAtStart === currentMode && isAuthorized) {
+          revealPrediction(pendingPred, pendingRate, currSession, modeAtStart);
+        }
+      }, delay);
+    }
+  } catch (e) {
+    if (modeAtStart === currentMode && !isWaiting && !lastSessionId) {
+      predictEl.className = 'val';
+      predictEl.textContent = 'Đang đồng bộ API...';
+    }
+  }
+}
+
+function switchTool(mode) {
+  currentMode = mode;
+  lastSessionId = null;
+  if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+  dragRoot.style.display = 'flex';
+  modeTag.textContent = (mode === 'md5') ? 'TOOL MD5' : 'TOOL HŨ';
+  document.getElementById('opt-tool-md5').classList.toggle('active', mode === 'md5');
+  document.getElementById('opt-tool-hu').classList.toggle('active', mode === 'hu');
+  sessionEl.textContent = '-------';
+  predictEl.textContent = 'Đang quét...';
+  zukanMenu.classList.remove('open');
+  updateRobot();
+}
+
+menuBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  zukanMenu.classList.toggle('open');
+});
+document.addEventListener('click', e => {
+  if (!zukanMenu.contains(e.target) && e.target !== menuBtn) {
+    zukanMenu.classList.remove('open');
+  }
+});
+
+document.getElementById('opt-tool-md5').addEventListener('click', () => switchTool('md5'));
+document.getElementById('opt-tool-hu').addEventListener('click', () => switchTool('hu'));
+
+const colorRow = document.getElementById('color-picker-row');
+document.getElementById('opt-color').addEventListener('click', e => {
+  e.stopPropagation();
+  colorRow.classList.toggle('open');
+});
+
+document.querySelectorAll('.color-dot').forEach(dot => {
+  dot.addEventListener('click', e => {
+    e.stopPropagation();
+    const theme = dot.dataset.theme;
+    dragRoot.classList.remove('theme-rainbow', 'theme-yellow', 'theme-blue', 'theme-red', 'theme-purple');
+    dragRoot.classList.add(theme);
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+    dot.classList.add('selected');
+  });
+});
+
+const historySubRow = document.getElementById('history-sub-row');
+const historyModal = document.getElementById('history-modal');
+const historyListEl = document.getElementById('history-list');
+const historyTitleEl = document.getElementById('history-modal-title');
+
+document.getElementById('opt-history').addEventListener('click', e => {
+  e.stopPropagation();
+  historySubRow.classList.toggle('open');
+});
+
+function openHistoryModal(mode) {
+  zukanMenu.classList.remove('open');
+  historyTitleEl.textContent = `Lịch sử dự đoán - ${mode === 'md5' ? 'MD5' : 'HŨ'}`;
+  const list = loadHistory(mode);
+  if (!list.length) {
+    historyListEl.innerHTML = '<div style="color:#aaa;text-align:center;padding:20px">Chưa có phiên dự đoán nào được ghi nhận.</div>';
+  } else {
+    historyListEl.innerHTML = list.map(item => {
+      const predTxt = item.pred === 'T' ? 'TÀI' : 'XỈU';
+      const actualTxt = item.actual ? (item.actual === 'T' ? 'TÀI' : 'XỈU') : '---';
+      const rateTxt = item.rate ? ` (${item.rate})` : '';
+      let badge = '<span class="badge-cho">CHỜ KQ</span>';
+      if (item.status === 'DUNG') badge = '<span class="badge-dung">ĐÚNG</span>';
+      else if (item.status === 'SAI') badge = '<span class="badge-sai">SAI</span>';
+      return `<div class="history-entry">
+        <div>
+          <div><b>#${item.session}</b> · Dự đoán: <b>${predTxt}${rateTxt}</b> · KQ: <b>${actualTxt}</b></div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:2px">${item.time || ''}</div>
+        </div>
+        ${badge}
+      </div>`;
+    }).join('');
+  }
+  historyModal.classList.add('open');
+}
+
+document.getElementById('btn-hist-md5').addEventListener('click', () => openHistoryModal('md5'));
+document.getElementById('btn-hist-hu').addEventListener('click', () => openHistoryModal('hu'));
+document.getElementById('close-history-btn').addEventListener('click', () => historyModal.classList.remove('open'));
+historyModal.addEventListener('click', e => { if (e.target === historyModal) historyModal.classList.remove('open'); });
+
+(async function init() {
+  const saved = localStorage.getItem(STORAGE_KEY_NAME);
+  if (saved) {
+    keyInput.value = saved;
+    const ok = await verifyKeyWithServer(saved);
+    if (ok) {
+      showGame();
+      return;
+    }
+  }
+  keyGate.style.display = "flex";
+})();
+
+document.oncontextmenu = e => e.preventDefault();
+</script>
+</body>
+</html>

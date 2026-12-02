@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DETRIX ADMIN — QUẢN LÝ KEY</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:#0b0f19;color:#e2e8f0;min-height:100vh;padding:24px}
+
+/* Màn hình đăng nhập admin */
+#login-gate{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at top,#172036,#070a12 75%);display:flex;align-items:center;justify-content:center;padding:18px}
+.login-card{width:min(94vw,380px);background:#131a2a;border:1px solid #1e293b;border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.75);display:flex;flex-direction:column;gap:14px}
+.login-title{font-size:19px;font-weight:700;color:#38bdf8;text-align:center}
+.login-sub{font-size:13px;color:#94a3b8;text-align:center}
+.login-input{width:100%;background:#0b0f19;color:#fff;border:1px solid #334155;border-radius:10px;padding:11px 13px;font-size:14px;outline:none}
+.login-input:focus{border-color:#38bdf8}
+.login-btn{width:100%;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
+.login-err{min-height:18px;font-size:13px;color:#f87171;text-align:center}
+
+#admin-app{display:none}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:#131a2a;border:1px solid #1e293b;border-radius:16px;padding:18px 22px}
+.title{font-size:20px;font-weight:700;color:#38bdf8}
+.sub{font-size:13px;color:#94a3b8;margin-top:4px}
+.top-actions{display:flex;gap:10px}
+.btn-refresh{background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-refresh:hover{background:#334155}
+.btn-logout{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-logout:hover{background:rgba(239,68,68,.3)}
+
+.card{background:#131a2a;border:1px solid #1e293b;border-radius:16px;padding:20px}
+.card-title{font-size:16px;font-weight:700;margin-bottom:14px;color:#f8fafc}
+
+.gen-form{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+select,input{background:#0b0f19;color:#fff;border:1px solid #334155;border-radius:10px;padding:10px 12px;font-size:14px;outline:none}
+select:focus,input:focus{border-color:#38bdf8}
+.btn-create{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-create:hover{filter:brightness(1.08)}
+
+.created-box{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.created-item{background:#0b1220;border:1px solid #0284c7;border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:monospace;font-size:14px}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:820px){.grid-2{grid-template-columns:1fr}}
+
+.key-list{display:flex;flex-direction:column;gap:10px}
+.key-row{background:#0c1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.key-code{font-family:monospace;font-size:14px;font-weight:700;color:#7dd3fc}
+.key-meta{font-size:12px;color:#94a3b8;margin-top:4px;line-height:1.4}
+.rem-tag{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.15);color:#38bdf8;border:1px solid rgba(56,189,248,.35)}
+.rem-perm{background:rgba(74,222,128,.15);color:#4ade80;border-color:rgba(74,222,128,.35)}
+
+.btn-del{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.45);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn-del:hover{background:rgba(239,68,68,.32);color:#fff}
+.empty{color:#64748b;font-size:13px;padding:12px 0}
+</style>
+</head>
+<body>
+
+<div id="login-gate">
+  <div class="login-card">
+    <div class="login-title">DETRIX ADMIN AUTH</div>
+    <div class="login-sub">Nhập mật khẩu quản trị để truy cập bảng điều khiển</div>
+    <input id="admin-pass-input" class="login-input" type="password" placeholder="Mật khẩu admin" autocomplete="current-password">
+    <button id="admin-login-btn" class="login-btn" type="button">ĐĂNG NHẬP</button>
+    <div id="admin-login-err" class="login-err"></div>
+  </div>
+</div>
+
+<div id="admin-app">
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="title">DETRIX ADMIN — QUẢN LÝ KEY</div>
+        <div class="sub">Định dạng key: Detrix-XXX-XXX-XXX · Tự động xoá khi hết hạn · Khoá 1 thiết bị</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-refresh" id="btn-refresh" type="button">↻ Làm mới</button>
+        <button class="btn-logout" id="btn-logout" type="button">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tạo key mới</div>
+      <div class="gen-form">
+        <select id="pkg-select">
+          <option value="12h">12h / 15k</option>
+          <option value="1d">1d / 25k</option>
+          <option value="3d">3d / 50k</option>
+          <option value="7d">7d / 100k</option>
+          <option value="vinhvien">Vĩnh viễn / 350k</option>
+        </select>
+        <input id="count-input" type="number" min="1" max="50" value="1" style="width:90px">
+        <button class="btn-create" id="btn-create" type="button">+ Tạo key</button>
+      </div>
+      <div class="created-box" id="created-box"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Key chưa dùng (<span id="count-unused">0</span>)</div>
+        <div class="key-list" id="list-unused"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Key đã dùng (<span id="count-used">0</span>)</div>
+        <div class="key-list" id="list-used"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const ADMIN_TOKEN_KEY = "detrix_admin_token";
+
+const loginGate = document.getElementById("login-gate");
+const adminApp = document.getElementById("admin-app");
+const adminPassInput = document.getElementById("admin-pass-input");
+const adminLoginBtn = document.getElementById("admin-login-btn");
+const adminLoginErr = document.getElementById("admin-login-err");
+const btnLogout = document.getElementById("btn-logout");
+
+const pkgSelect = document.getElementById("pkg-select");
+const countInput = document.getElementById("count-input");
+const btnCreate = document.getElementById("btn-create");
+const btnRefresh = document.getElementById("btn-refresh");
+const createdBox = document.getElementById("created-box");
+const listUnused = document.getElementById("list-unused");
+const listUsed = document.getElementById("list-used");
+const countUnused = document.getElementById("count-unused");
+const countUsed = document.getElementById("count-used");
+
+let refreshInterval = null;
+
+function getToken() {
+  return sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+}
+
+function showLogin(msg) {
+  if (refreshInterval) {
+    clearInterval(refreshInterval);
+    refreshInterval = null;
+  }
+  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  adminApp.style.display = "none";
+  loginGate.style.display = "flex";
+  if (msg) adminLoginErr.textContent = msg;
+}
+
+function showDashboard() {
+  loginGate.style.display = "none";
+  adminApp.style.display = "block";
+  adminLoginErr.textContent = "";
+  loadKeys();
+  if (!refreshInterval) {
+    refreshInterval = setInterval(loadKeys, 10000);
+  }
+}
+
+async function adminFetch(url, opts = {}) {
+  const token = getToken();
+  const headers = Object.assign({}, opts.headers || {}, {
+    "x-admin-token": token
+  });
+  const res = await fetch(url, Object.assign({}, opts, { headers }));
+  if (res.status === 401) {
+    showLogin("Phiên đăng nhập hết hạn, vui lòng nhập lại mật khẩu.");
+    throw new Error("Unauthorized");
+  }
+  return res;
+}
+
+adminLoginBtn.addEventListener("click", async () => {
+  const pw = adminPassInput.value;
+  if (!pw) {
+    adminLoginErr.textContent = "Vui lòng nhập mật khẩu.";
+    return;
+  }
+  adminLoginBtn.disabled = true;
+  adminLoginErr.textContent = "Đang xác thực...";
+  try {
+    const res = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: pw })
+    });
+    const data = await res.json();
+    if (data.ok && data.token) {
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+      adminPassInput.value = "";
+      showDashboard();
+    } else {
+      adminLoginErr.textContent = data.error || "Sai mật khẩu.";
+    }
+  } catch (e) {
+    adminLoginErr.textContent = "Lỗi kết nối máy chủ.";
+  } finally {
+    adminLoginBtn.disabled = false;
+  }
+});
+
+adminPassInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") adminLoginBtn.click();
+});
+
+btnLogout.addEventListener("click", () => {
+  adminPassInput.value = "";
+  showLogin("");
+});
+
+async function deleteKey(code) {
+  try {
+    const res = await adminFetch("/api/admin/keys/" + encodeURIComponent(code), {
+      method: "DELETE"
+    });
+    const data = await res.json();
+    if (data.ok) {
+      await loadKeys();
+    } else {
+      alert(data.error || "Không thể xoá key.");
+    }
+  } catch (e) {}
+}
+
+function renderUnused(items) {
+  countUnused.textContent = items.length;
+  if (!items.length) {
+    listUnused.innerHTML = '<div class="empty">Không có key chưa dùng.</div>';
+    return;
+  }
+  listUnused.innerHTML = items.map(item => `
+    <div class="key-row">
+      <div>
+        <div class="key-code">${item.key}</div>
+        <div class="key-meta">Gói: <b>${item.pkgLabel}</b> · Trạng thái: Chưa kích hoạt</div>
+      </div>
+      <button class="btn-del" type="button" data-del="${item.key}">Xoá key</button>
+    </div>
+  `).join("");
+}
+
+function renderUsed(items) {
+  countUsed.textContent = items.length;
+  if (!items.length) {
+    listUsed.innerHTML = '<div class="empty">Không có key đang sử dụng.</div>';
+    return;
+  }
+  listUsed.innerHTML = items.map(item => {
+    const remBadge = item.isPermanent
+      ? `<span class="rem-tag rem-perm">Vĩnh viễn</span>`
+      : `<span class="rem-tag">Còn ${item.remainingHours} giờ</span>`;
+    return `
+      <div class="key-row">
+        <div>
+          <div class="key-code">${item.key}</div>
+          <div class="key-meta">Gói: <b>${item.pkgLabel}</b> · Thiết bị: <code>${item.deviceId}</code></div>
+          ${remBadge}
+        </div>
+        <button class="btn-del" type="button" data-del="${item.key}">Xoá key</button>
+      </div>
+    `;
+  }).join("");
+}
+
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-del]");
+  if (btn) {
+    deleteKey(btn.getAttribute("data-del"));
+  }
+});
+
+async function loadKeys() {
+  try {
+    const res = await adminFetch("/api/admin/keys?_=" + Date.now(), { cache: "no-store" });
+    const data = await res.json();
+    renderUnused(data.unused || []);
+    renderUsed(data.used || []);
+  } catch (e) {}
+}
+
+btnCreate.addEventListener("click", async () => {
+  btnCreate.disabled = true;
+  try {
+    const res = await adminFetch("/api/admin/keys/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pkg: pkgSelect.value,
+        count: parseInt(countInput.value, 10) || 1
+      })
+    });
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.created)) {
+      createdBox.innerHTML = data.created.map(c => `
+        <div class="created-item">
+          <span><b>${c.key}</b> — ${c.pkgLabel}</span>
+          <button class="btn-del" type="button" data-del="${c.key}">Xoá key</button>
+        </div>
+      `).join("");
+      await loadKeys();
+    } else {
+      alert(data.error || "Tạo key thất bại.");
+    }
+  } catch (e) {} finally {
+    btnCreate.disabled = false;
+  }
+});
+
+btnRefresh.addEventListener("click", loadKeys);
+
+(async function init() {
+  const token = getToken();
+  if (!token) {
+    showLogin("");
+    return;
+  }
+  try {
+    const res = await fetch("/api/admin/session", {
+      headers: { "x-admin-token": token }
+    });
+    if (res.ok) showDashboard();
+    else showLogin("");
+  } catch (e) {
+    showLogin("");
+  }
+})();
+</script>
+</body>
+</html>
